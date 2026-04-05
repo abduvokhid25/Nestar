@@ -3,7 +3,7 @@
 function printNumbers(): void {
   let count: number = 1;
 
-  const intervalId: ReturnType<typeof setInterval> = setInterval(() => {
+  const intervalId = setInterval(() => {
     console.log(count);
 
     if (count === 5) {
