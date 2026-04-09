@@ -18,8 +18,10 @@ constructor( @InjectModel('Member') private readonly memberModel: Model<Member>,
     try{
 
         //ToDo; authentication via tookens
-     const result = await this.memberModel.create(input)
+     const result = await this.memberModel.create(input);
+     result.accessToken = await this.authService.createToken(result);
        return result;
+
     }
     catch(err){
        console.log("Error: Service.model", err.message)
@@ -43,9 +45,10 @@ constructor( @InjectModel('Member') private readonly memberModel: Model<Member>,
   }
 
   // TODO: Compare passwords
-  const isMatch = await this.authService.comparePasswords(input.memberPassword, response.memberPassword)
+  const isMatch = await this.authService.comparePasswords(input.memberPassword, response.memberPassword!)
   if (!isMatch) throw new InternalServerErrorException(Message.WRONG_PASSWORD);
 
+  response.accessToken = await this.authService.createToken(response);
   return response;
 }
 
