@@ -7,12 +7,16 @@ import { MemberStatus } from '../../libs/enums/member.enum';
 import { Message } from '../../libs/enums/common.enum';
 import { AuthService } from '../auth/auth.service';
 import { MemberUpdate } from '../../libs/dto/member/member.update';
+import { ViewService } from '../view/view.service';
 import { T } from '../../libs/types/common';
+import { ViewGroup } from '../../libs/enums/view.enum';
 
 @Injectable()
 export class MemberService {
-constructor( @InjectModel('Member') private readonly memberModel: Model<Member>, private authService: AuthService) {}
-
+constructor( @InjectModel('Member') private readonly memberModel: Model<Member>,
+ private authService: AuthService,
+ private viewService: ViewService
+) {}
   public async signup(input: MemberInput): Promise<Member> {
 
     //ToDo: Hash password
@@ -64,7 +68,7 @@ constructor( @InjectModel('Member') private readonly memberModel: Model<Member>,
       input,
       { new: true },
     )
-    .exec();
+    .exec() as Member;
 
   if (!result) throw new InternalServerErrorException(Message.UPLOAD_FAILED);
 
@@ -72,7 +76,7 @@ constructor( @InjectModel('Member') private readonly memberModel: Model<Member>,
   return result;
 }
 
-public async getMember(targetId: ObjectId): Promise<Member> {
+public async getMember(memberId: ObjectId, targetId: ObjectId): Promise<Member> {
   const search: T = {
     _id: targetId,
     memberStatus: {
@@ -80,10 +84,16 @@ public async getMember(targetId: ObjectId): Promise<Member> {
     },
   };
 
-  const targetMember = await this.memberModel.findOne(search).exec();
-  
-  if (!targetMember) {
-    throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+  const targetMember = await this.memberModel.findOne(search).lean().exec();
+  if (!targetMember) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+
+  if (memberId) {
+    const viewInput = { memberId: memberId, viewRefId: targetId, viewGroup: ViewGroup.MEMBER };
+    const newView = await this.viewService.recordView(viewInput);
+    if (newView) {
+      await this.memberModel.findOneAndUpdate(search, { $inc: { memberViews: 1 } }, { new: true }).exec();
+      targetMember.memberViews++;
+    }
   }
 
   return targetMember;
