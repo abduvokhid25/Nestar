@@ -8,7 +8,6 @@ import { AppResolver } from './app.resolver';
 import { ComponentsModule } from './components/components.module';
 import { DatabaseModule } from './database/database.module';
 import { T } from './libs/types/common';
-import { ViewService } from './comonents/view/view.service';
 
 @Module({
 	imports: [
@@ -33,6 +32,6 @@ import { ViewService } from './comonents/view/view.service';
 		DatabaseModule,
 	],
 	controllers: [AppController],
-	providers: [AppService, AppResolver, ViewService],
+	providers: [AppService, AppResolver],
 })
 export class AppModule {}
