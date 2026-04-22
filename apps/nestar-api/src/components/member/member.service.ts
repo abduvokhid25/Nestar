@@ -165,7 +165,7 @@ public async updateMemberByAdmin(input: MemberUpdate): Promise<Member> {
 public async memberStatsEditor(input: StatisticModifier): Promise<Member> {
   const { _id, targetKey, modifier } = input;
   return await this.memberModel
-    .findOneAndUpdate(
+    .findByIdAndUpdate(
       _id,
       {
         $inc: { [targetKey]: modifier },
