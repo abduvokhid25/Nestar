@@ -13,10 +13,13 @@ import { ViewGroup } from '../../libs/enums/view.enum';
 import { LikeInput } from '../../libs/dto/like/like.input';
 import { LikeGroup } from '../../libs/enums/like.enum';
 import { LikeService } from '../like/like.service';
+import { Followers, Following, MeFollowed } from '../../libs/dto/follow/follow';
 
 @Injectable()
 export class MemberService {
-constructor( @InjectModel('Member') private readonly memberModel: Model<Member>,
+constructor( 
+  @InjectModel('Member') private readonly memberModel: Model<Member>,
+  @InjectModel('Follow') private readonly followModel: Model<Followers | Following>,
  private authService: AuthService,
  private viewService: ViewService,
  private likeService: LikeService,
@@ -101,6 +104,8 @@ public async getMember(memberId: ObjectId, targetId: ObjectId): Promise<Member> 
 
     const likeInput = { memberId: memberId, likeRefId: targetId, likeGroup: LikeGroup.MEMBER };
    targetMember.meLiked = await this.likeService.checkLikeExistence(likeInput);
+  targetMember.meFollowed = await this.checkSubscription(memberId, targetId)
+  
   }
 
   return targetMember;
@@ -186,6 +191,11 @@ public async updateMemberByAdmin(input: MemberUpdate): Promise<Member> {
   if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
   return result;
+}
+
+public async checkSubscription(followerId: ObjectId, followingId: ObjectId): Promise<MeFollowed[]> {
+  const result = await this.followModel.findOne({ followingId: followingId, followerId: followerId }).exec();
+  return result ? [{ followerId: followerId, followingId: followingId, myFollowing: true }] : [];
 }
 
 public async memberStatsEditor(input: StatisticModifier): Promise<Member> {
