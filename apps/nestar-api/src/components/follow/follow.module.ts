@@ -10,12 +10,12 @@ import { MemberModule } from '../member/member.module';
 @Module({
     imports: [
         MongooseModule.forFeature([{
-            name: "follow",
+            name: "Follow",
             schema: FollowSchema
         },
     ]),
     AuthModule,
-    MemberModule
+    MemberModule,
     ],
 
     providers: [FollowResolver, FollowService],
