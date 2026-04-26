@@ -21,6 +21,7 @@ export const availableBoardArticleSorts = ['createdAt', 'updatedAt', 'articleLik
 import { v4 as uuidv4 } from 'uuid';
 import * as path from 'path';
 import { T } from './types/common';
+import { Interface } from 'readline';
 
 export const validMimeTypes = ['image/png', 'image/jpg', 'image/jpeg'];
 export const getSerialForImage = (filename: string) => {
@@ -40,12 +41,12 @@ export const lookupMember = {
     },
 	
 };
-export const lookupAuthMemberLiked = (memberId: T, targetId: string = "$_id") => {
+export const lookupAuthMemberLiked = (memberId: T, targetRefId: string = "$_id") => {
 return {
   $lookup: {
    from: "likes",
    let:{
-    localRefId: targetId,
+    localLikeRefId: targetRefId,
     localMemberId: memberId,
     localMyFavorite: true,
    },
@@ -68,6 +69,43 @@ return {
     },
    ],
    as: 'meLiked'
+  },
+};
+};
+
+interface LookupAuthMemberFollowed{
+  followerId: T;
+  followingId: string,
+}
+export const lookupAuthMemberFollowed = (input: LookupAuthMemberFollowed) => {
+  const{ followingId, followerId} = input;
+return {
+  $lookup: {
+   from: "follows",
+   let:{
+    localFollowerId: followerId,
+    localFollowingId: followingId,
+    localMyFavorite: true,
+   },
+   pipeline:[
+    {
+      $match: {
+        $esxpr:{
+          $end: [{ $eq: ['$followerId', '$$localFollowerId']},{$eq: [ '$followingId', '$$localFollowingId'] }]
+        },
+      },
+    },
+    {
+      $project:{
+        _id: 0,
+        followerId: 1,
+        followingId: 1,
+        myFavorite: '$$localMyFavorite'
+
+      },
+    },
+   ],
+   as: 'meFollowed'
   },
 };
 };

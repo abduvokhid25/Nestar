@@ -3,7 +3,7 @@ import { MemberService } from '../member/member.service';
 import { Follower, Followers, Following, Followings } from '../../libs/dto/follow/follow';
 import { Model, ObjectId } from 'mongoose';
 import { InjectModel } from '@nestjs/mongoose';
-import { lookupFollowingData, lookupFollowerData, lookupAuthMemberLiked } from '../../libs/config';
+import { lookupFollowingData, lookupFollowerData, lookupAuthMemberLiked, lookupAuthMemberFollowed } from '../../libs/config';
 import { FollowInquiry } from '../../libs/dto/follow/follow.input';
 import { Message, Direction } from '../../libs/enums/common.enum';
 import { T } from '../../libs/types/common';
@@ -75,7 +75,7 @@ export class FollowService {
               { $skip: (page - 1) * limit },
               { $limit: limit },
               lookupAuthMemberLiked(memberId, "$followingId"),
-              // meFollowed
+              lookupAuthMemberFollowed({followerId: memberId, followingId: "followingId" } ),
               lookupFollowingData,
               { $unwind: '$followingData' },
             ],
@@ -105,8 +105,8 @@ export class FollowService {
             list: [
               { $skip: (page - 1) * limit },
               { $limit: limit },
-              lookupAuthMemberLiked(memberId, "$followergId"),
-              // meFollowed
+              lookupAuthMemberLiked(memberId, "$followerId"),
+              lookupAuthMemberFollowed({followerId: memberId, followingId: "followerId" } ),
               lookupFollowerData,
               { $unwind: '$followerData' },
             ],
