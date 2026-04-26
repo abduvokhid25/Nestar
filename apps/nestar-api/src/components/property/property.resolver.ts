@@ -5,13 +5,14 @@ import { MemberType } from '../../libs/enums/member.enum';
 import { UseGuards } from '@nestjs/common';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Properties, Property } from '../../libs/dto/property/property';
-import { AgentPropertiesInquiry, AllPropertiesInquiry, PropertiesInquiry, PropertyInput } from '../../libs/dto/property/property.input';
+import { AgentPropertiesInquiry, AllPropertiesInquiry, OrdinaryInquiry, PropertiesInquiry, PropertyInput } from '../../libs/dto/property/property.input';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
 import { ObjectId } from 'mongoose';
 import { shapeIntoMongoObjectId } from '../../libs/config';
 import { WithoutGuard } from '../auth/guards/without.guard';
 import { PropertyUpdate } from '../../libs/dto/property/property.update';
 import { AuthGuard } from '../auth/guards/auth.guard';
+import { Member } from '../../libs/dto/member/member';
 
 @Resolver()
 export class PropertyResolver {
@@ -60,6 +61,16 @@ public async getProperties(
 ): Promise<Properties> {
     console.log('Query: getProperties');
     return await this.propertyService.getProperties(memberId, input);
+}
+
+@UseGuards(AuthGuard)
+@Query((returns) => Properties)
+public async getFavourities(
+  @Args('input') input: OrdinaryInquiry, 
+  @AuthMember('_id') memberId: ObjectId,
+): Promise<Properties>{
+  console.log("Query: getFavorities")
+  return await this.propertyService.getFavorities(memberId, input)
 }
 
 @Roles(MemberType.AGENT)
