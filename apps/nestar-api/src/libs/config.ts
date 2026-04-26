@@ -90,7 +90,7 @@ return {
    pipeline:[
     {
       $match: {
-        $esxpr:{
+        $expr:{
           $end: [{ $eq: ['$followerId', '$$localFollowerId']},{$eq: [ '$followingId', '$$localFollowingId'] }]
         },
       },
