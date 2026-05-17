@@ -1,16 +1,16 @@
 import { BadRequestException, Injectable, InternalServerErrorException } from '@nestjs/common';
-import { CommentInput, CommentsInquiry } from '../../libs/dto/comment/comment.input';
-import { InjectModel } from '@nestjs/mongoose';
-import { MemberService } from '../member/member.service';
 import { Model, ObjectId } from 'mongoose';
+import { MemberService } from '../member/member.service';
 import { PropertyService } from '../property/property.service';
 import { BoardArticleService } from '../board-article/board-article.service';
+import { InjectModel } from '@nestjs/mongoose';
+import { CommentInput, CommentsInquiry } from '../../libs/dto/comment/comment.input';
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { CommentGroup, CommentStatus } from '../../libs/enums/comment.enum';
-import { CommentUpdate } from '../../libs/dto/comment/comment.update';
 import { Comments, Comment } from '../../libs/dto/comment/comment';
-import { T } from '../../libs/types/common';
+import { CommentUpdate } from '../../libs/dto/comment/comment.update';
 import { lookupMember } from '../../libs/config';
+import { T } from '../../libs/types/common';
 
 @Injectable()
 export class CommentService {
@@ -28,7 +28,7 @@ export class CommentService {
     try {
       result = await this.commentModel.create(input);
     } catch (err) {
-      console.log('Error, Service.model:', err.message);
+      console.log('Error: Service.model:', err instanceof Error ? err.message : String(err));
       throw new BadRequestException(Message.CREATE_FAILED);
     }
 
@@ -40,6 +40,7 @@ export class CommentService {
           modifier: 1,
         });
         break;
+
       case CommentGroup.ARTICLE:
         await this.boardArticleService.boardArticleStatsEditor({
           _id: input.commentRefId,
@@ -47,6 +48,7 @@ export class CommentService {
           modifier: 1,
         });
         break;
+
       case CommentGroup.MEMBER:
         await this.memberService.memberStatsEditor({
           _id: input.commentRefId,
@@ -56,6 +58,7 @@ export class CommentService {
         break;
     }
 
+    if (!result) throw new InternalServerErrorException(Message.CREATE_FAILED);
     return result;
   }
 
@@ -77,35 +80,35 @@ export class CommentService {
   }
 
   public async getComments(memberId: ObjectId, input: CommentsInquiry): Promise<Comments> {
-  const { commentRefId } = input.search;
-  const match: T = { commentRefId: commentRefId, commentStatus: CommentStatus.ACTIVE };
-  const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
+    const { commentRefId } = input.search;
+    const match: T = { commentRefId: commentRefId, commentStatus: CommentStatus.ACTIVE };
+    const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
 
-  const result: Comments[] = await this.commentModel.aggregate([
-    { $match: match },
-    { $sort: sort },
-    {
-      $facet: {
-        list: [
-          { $skip: (input.page - 1) * input.limit },
-          { $limit: input.limit },
-          // meLiked
-          lookupMember,
-          { $unwind: '$memberData' },
-        ],
-        metaCounter: [{ $count: 'total' }],
+    const result: Comments[] = await this.commentModel.aggregate([
+      { $match: match },
+      { $sort: sort },
+      {
+        $facet: {
+          list: [
+            { $skip: (input.page - 1) * input.limit },
+            { $limit: input.limit },
+            // meLiked
+            lookupMember,
+            { $unwind: { path: '$memberData', preserveNullAndEmptyArrays: true }  },
+          ],
+          metaCounter: [{ $count: 'total' }],
+        },
       },
-    },
-  ]);
+    ]);
 
-  if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
+    if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
-  return result[0];
-}
+    return result[0];
+  }
 
-public async removeCommentByAdmin(input: ObjectId): Promise<Comment> {
-  const result = await this.commentModel.findByIdAndDelete(input);
-  if (!result) throw new InternalServerErrorException(Message.REMOVE_FAILED);
-  return result;
-}
+  public async removeCommentByAdmin(input: ObjectId): Promise<Comment> {
+    const result = await this.commentModel.findByIdAndDelete(input);
+    if (!result) throw new InternalServerErrorException(Message.REMOVE_FAILED);
+    return result;
+  }
 }
