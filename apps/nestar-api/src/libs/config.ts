@@ -1,7 +1,7 @@
 import { ObjectId } from 'bson';
 
-export const availableAgentSorts = ["creastedAt"," updateeAt", "memberLike", "memberViews"," memberRank"]
-export const availableMemberSorts = ["creastedAt"," updateeAt", "memberLike", "memberViews"]
+export const availableAgentSorts = ["creastedAt","updatedAt", "memberLikes", "memberViews","memberRank"]
+export const availableMemberSorts = ["creastedAt"," updatedAt", "memberLike", "memberViews"]
 
 export const availableOptions = ['propertyBarter', 'propertyRent'];
 export const availablePropertySorts = [
@@ -53,8 +53,8 @@ return {
    pipeline:[
     {
       $match: {
-        $esxpr:{
-          $end: [{ $eq: ['$likeRefId', '$$localLikeRefId']},{$eq: [ '$memberId', '$$localMemberId'] }]
+        $expr:{
+          $and: [{ $eq: ['$likeRefId', '$$localLikeRefId']},{$eq: [ '$memberId', '$$localMemberId'] }]
         },
       },
     },

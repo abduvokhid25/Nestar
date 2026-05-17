@@ -80,8 +80,9 @@ export class Member {
   @Field(() => Date)
   updatedAt: Date;
   
-  @Field(() => String)
+  @Field(() => String, { nullable: true })
   accessToken?: string;
+
   @Field(() => [MeLiked], {nullable: true})
   meLiked?: MeLiked[];
 
